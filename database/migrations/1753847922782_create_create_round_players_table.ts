@@ -12,7 +12,7 @@ export default class extends BaseSchema {
       table.enum('state', ['jugando', 'plantado', 'bust', 'bj']).notNullable()
       table.integer('puntos').notNullable()
       table.boolean('ganador').notNullable().defaultTo(false)
-      table.timestamp('created_at', { useTz: true })
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
     })
   }
 

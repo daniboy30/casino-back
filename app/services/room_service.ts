@@ -25,38 +25,38 @@ export class RoomService {
   }
 
   async join(dto: JoinRoomDto, userId: string): Promise<RoomResponseDto> {
-    const room = await this.repo.findRoomById(dto.roomId)
-    if (!room) throw new Error('Sala no encontrada')
-    if (userId === room.hostId) throw new Error('El anfitrión no puede unirse como jugador')
-    const players = await this.repo.getPlayersInRoom(room.id)
+    const sala = await this.repo.findRoomById(dto.roomId)
+    if (!sala) throw new Error('Sala no encontrada')
+    if (userId === sala.hostId) throw new Error('El anfitrión no puede unirse como un jugador')
+    const players = await this.repo.getPlayersInRoom(sala.id)
     if (players.length >= 7) throw new Error('La sala está llena')
     if (players.some((p) => p.userId === userId)) throw new Error('Ya estás en la sala')
     const seatIndex = this.getNextSeatIndex(players)
-    await this.repo.createPlayer(room.id, userId, seatIndex)
+    await this.repo.createPlayer(sala.id, userId, seatIndex)
     const user = await this.userRepo.findById(userId)
     const userName = user?.name ?? 'Desconocido'
 
-    Ws.io.to(room.id).emit('room:joined', { userName })
-    console.log(`[SOCKET][EMIT] room:joined a sala ${room.id} (userName: ${userName})`)
+    Ws.io.to(sala.id).emit('room:joined', { userName })
+    console.log(`[SOCKET][EMIT] room:joined a sala ${sala.id} (userName: ${userName})`)
 
     Ws.io.to('lobby').emit('room:updated')
     console.log('[SOCKET][EMIT] room:updated a lobby (join)')
 
-    Ws.io.to(room.id).emit('room:updated')
-    console.log(`[SOCKET][EMIT] room:updated a sala ${room.id} (join)`)
+    Ws.io.to(sala.id).emit('room:updated')
+    console.log(`[SOCKET][EMIT] room:updated a sala ${sala.id} (join)`)
 
-    const updatedPlayers = await this.repo.getPlayersInRoom(room.id)
+    const updatedPlayers = await this.repo.getPlayersInRoom(sala.id)
     const playersDto = await Promise.all(updatedPlayers.map((p) => this.playerToDto(p)))
-    return this.roomToResponseDto(room, playersDto)
+    return this.roomToResponseDto(sala, playersDto)
   }
 
   async available(): Promise<RoomResponseDto[]> {
-    const rooms = await this.repo.findAvailableRooms()
+    const salas = await this.repo.findAvailableRooms()
     const responses: RoomResponseDto[] = []
-    for (const room of rooms) {
-      const players = await this.repo.getPlayersInRoom(room.id)
+    for (const sala of salas) {
+      const players = await this.repo.getPlayersInRoom(sala.id)
       const playersDto = await Promise.all(players.map((p) => this.playerToDto(p)))
-      responses.push(this.roomToResponseDto(room, playersDto))
+      responses.push(this.roomToResponseDto(sala, playersDto))
     }
     return responses
   }
@@ -105,9 +105,9 @@ export class RoomService {
   }
 
   async leave(roomId: string, userId: string): Promise<void> {
-    const room = await this.repo.findRoomById(roomId)
-    if (!room) throw new Error('Sala no encontrada')
-    if (userId === room.hostId) throw new Error('El anfitrión no puede salir. Usa eliminar sala.')
+    const sala = await this.repo.findRoomById(roomId)
+    if (!sala) throw new Error('Sala no encontrada')
+    if (userId === sala.hostId) throw new Error('El anfitrión no puede salir. Usa eliminar sala.')
 
     await this.repo.removePlayer(roomId, userId)
     const user = await this.userRepo.findById(userId)
@@ -121,9 +121,9 @@ export class RoomService {
   }
 
   async delete(roomId: string, userId: string): Promise<void> {
-    const room = await this.repo.findRoomById(roomId)
-    if (!room) throw new Error('Sala no encontrada')
-    if (room.hostId !== userId) throw new Error('Solo el anfitrión puede eliminar la sala')
+    const sala = await this.repo.findRoomById(roomId)
+    if (!sala) throw new Error('Sala no encontrada')
+    if (sala.hostId !== userId) throw new Error('Solo el anfitrión puede eliminar la sala')
 
     await this.repo.deleteRoom(roomId)
     Ws.io.to(roomId).emit('room:deleted', { message: 'El anfitrión eliminó la sala.' })

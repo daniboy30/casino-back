@@ -10,8 +10,8 @@ export default class extends BaseSchema {
       table.enum('status', ['in_progress', 'ended']).notNullable()
       table.json('deck').notNullable()
       table.integer('turn_seat_index').notNullable()
-      table.timestamp('created_at', { useTz: true })
-      table.timestamp('updated_at', { useTz: true })
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
+      table.timestamp('updated_at').notNullable().defaultTo(this.now())
     })
   }
 

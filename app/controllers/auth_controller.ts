@@ -20,9 +20,7 @@ export default class AuthController {
     try {
       const payload = await request.validateUsing(loginValidator)
       const result = await this.userService.login(payload)
-      if (!result) {
-        return ResponseHelper.error(response, 'Credenciales inválidas', 401)
-      }
+      if (!result) return ResponseHelper.error(response, 'Credenciales inválidas', 401)
       return ResponseHelper.success(response, 'Login exitoso', result)
     } catch (error) {
       return ResponseHelper.error(response, 'Error al iniciar sesión', 400, error)
@@ -31,9 +29,7 @@ export default class AuthController {
 
   async me({ user, response }: HttpContext) {
     try {
-      if (!user) {
-        return ResponseHelper.error(response, 'No autenticado', 401)
-      }
+      if (!user) return ResponseHelper.error(response, 'No autenticado', 401)
       return ResponseHelper.success(response, 'Usuario autenticado', { user })
     } catch (error) {
       return ResponseHelper.error(response, 'Error en /me', 400, error)

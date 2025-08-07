@@ -6,4 +6,3 @@ declare module '@adonisjs/core/http' {
     user?: UserResponseDto
   }
 }
-// types/http_context.d.ts

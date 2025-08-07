@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.uuid('room_id').notNullable().references('rooms.id').onDelete('CASCADE')
       table.uuid('user_id').notNullable()
       table.integer('seat_index').notNullable()
-      table.timestamp('created_at', { useTz: true })
+      table.timestamp('created_at').notNullable().defaultTo(this.now())
       table.unique(['room_id', 'user_id'])
       table.unique(['room_id', 'seat_index'])
     })

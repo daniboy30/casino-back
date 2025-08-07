@@ -19,10 +19,10 @@ export class GameService {
 
   async startRound(gameId: string) {
     const game = await this.repo.findGameById(gameId)
-    if (!game) throw new Error('Game no encontrado')
+    if (!game) throw new Error('Juego no encontrado')
 
     const room = await this.roomRepo.findRoomById(game.roomId)
-    if (!room) throw new Error('Room no encontrada')
+    if (!room) throw new Error('Sala no encontrada')
 
     // Cambiar status a 'in_progress' si no lo está
     if (room.status !== 'in_game') {
@@ -38,7 +38,7 @@ export class GameService {
     Ws.io.to(game.roomId).emit('room:updated')
 
     const players = await this.roomRepo.getPlayersInRoom(room.id)
-    if (!players?.length) throw new Error('No hay jugadores en la room')
+    if (!players?.length) throw new Error('No hay jugadores en la sala')
 
     const deck = this.shuffleDeck()
     const orderedPlayers = [...players].sort((a, b) => a.seatIndex - b.seatIndex)
@@ -146,7 +146,7 @@ export class GameService {
     const roundPlayers = await this.repo.findRoundPlayers(round.id)
     const activos = roundPlayers.filter((rp) => rp.state === 'jugando')
     const game = await this.repo.findGameById(round.gameId)
-    if (!game) throw new Error('Game no encontrado')
+    if (!game) throw new Error('juego no encontrado')
     if (activos.length === 0) {
       let max = 0
       for (const rp of roundPlayers) {
@@ -304,15 +304,15 @@ export class GameService {
   }
 
   private async addHostIdToGame(game: any): Promise<any> {
-    const room = await this.roomRepo.findRoomById(game.roomId)
-    if (!room) throw new Error('Room no encontrada')
+    const sala = await this.roomRepo.findRoomById(game.roomId)
+    if (!sala) throw new Error('Room no encontrada')
 
     return {
       id: game.id,
       roomId: game.roomId,
       status: game.status,
       currentRound: game.currentRound,
-      hostId: room.hostId,
+      hostId: sala.hostId,
     }
   }
 
@@ -328,11 +328,11 @@ export class GameService {
     if (!round) throw new Error('No hay ronda en curso')
     const game = await this.repo.findGameById(gameId)
     if (!game) throw new Error('Game no encontrado')
-    const room = await this.roomRepo.findRoomById(game.roomId)
-    if (!room) throw new Error('Room no encontrada')
-    const host = room.hostId === userId
+    const sala = await this.roomRepo.findRoomById(game.roomId)
+    if (!sala) throw new Error('Room no encontrada')
+    const host = sala.hostId === userId
     const roundPlayers = await this.repo.findRoundPlayers(round.id)
-    const roomPlayers = await this.roomRepo.getPlayersInRoom(room.id)
+    const roomPlayers = await this.roomRepo.getPlayersInRoom(sala.id)
 
     const players: RoundPlayerResponseDto[] = []
     for (const rp of roundPlayers) {
@@ -370,7 +370,7 @@ export class GameService {
     return {
       id: round.id,
       gameId: round.gameId,
-      hostId: room.hostId,
+      hostId: sala.hostId,
       status: round.status, // Estado de la ronda actual
       deckCount: round.deck.length,
       turnSeatIndex: round.turnSeatIndex,
@@ -404,9 +404,9 @@ export class GameService {
     const usersDecisions = GameService.decisions.get(gameId)!
     usersDecisions[userId] = decision
 
-    const room = await this.roomRepo.findRoomById(game.roomId)
-    if (!room) throw new Error('Room no encontrada')
-    const roomPlayers = await this.roomRepo.getPlayersInRoom(room.id)
+    const sala = await this.roomRepo.findRoomById(game.roomId)
+    if (!sala) throw new Error('Room no encontrada')
+    const roomPlayers = await this.roomRepo.getPlayersInRoom(sala.id)
     const total = roomPlayers.length
 
     // -- Si alguien dice NO: termina el juego

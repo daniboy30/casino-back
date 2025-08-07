@@ -15,17 +15,15 @@ export default class GameController {
     try {
       console.log('creando partida desde controller start')
       const payload = await request.validateUsing(startGameValidator)
-      const room = await this.service.roomRepo.findRoomById(payload.roomId)
-      if (!room) throw new Error('Room no encontrada')
-      if (room.status === 'in_game') {
-        return ResponseHelper.error(response, 'La sala ya está en juego.', 400)
+      const sala = await this.service.roomRepo.findRoomById(payload.roomId)
+      if (!sala) throw new Error('sala no encontrada')
+      if (sala.status === 'in_game') {
+        return ResponseHelper.error(response, 'La sala está en juego.', 400)
       }
-      const roomPlayers = await this.service.roomRepo.getPlayersInRoom(room.id)
-      if (roomPlayers.length < 4) {
+      const salaplayers = await this.service.roomRepo.getPlayersInRoom(sala.id)
+      if (salaplayers.length < 4) {
         return ResponseHelper.error(
-          response,
-          'Se requieren al menos 4 jugadores para iniciar.',
-          400
+          response, 'Se requieren al menos 4 jugadores para iniciar.',400
         )
       }
       const game = await this.service.createGame(payload.roomId)
@@ -42,8 +40,7 @@ export default class GameController {
       await this.service.hit(payload.gameId, user!.id)
       return ResponseHelper.success(response, 'Carta pedida')
     } catch (error) {
-      // Si el error tiene message, úsalo; si no, usa el default
-      const message = error?.message || 'No se pudo pedir carta'
+      const message = error?.message || 'No dr pudo pedir la carta'
       return ResponseHelper.error(response, message, 400, error)
     }
   }
@@ -58,25 +55,30 @@ export default class GameController {
     }
   }
 
-  async current({ request, response, user }: HttpContext) {
-    try {
-      const payload = await request.validateUsing(hitValidator, { data: request.qs() })
-      const round = await this.service.getCurrent(payload.gameId, user!.id)
-      return ResponseHelper.success(response, 'Estado actual', round)
-    } catch (error) {
-      console.error('[DEBUG getCurrent ERROR]', error)
-      return ResponseHelper.error(response, 'Error al obtener el estado', 400, error)
-    }
+async current({ request, response, user }: HttpContext) {
+  try {
+    const validatedQuery = await request.validateUsing(hitValidator, { data: request.qs() })
+    const currentRound = await this.service.getCurrent(validatedQuery.gameId, user!.id)
+    return ResponseHelper.success(response, 'Estado actual', currentRound)
+  } catch (error) {
+    console.error('[DEBUG getCurrent ERROR]', error)
+    return ResponseHelper.error(response, 'Error al obtener el estado', 400, error)
   }
+}
+
 
   async continueRound({ request, response, user }: HttpContext) {
     try {
-      const payload = await request.validateUsing(continueRoundValidator)
-      const result = await this.service.continueRound(payload.gameId, user!.id, !!payload.decision)
-      return ResponseHelper.success(response, 'Decisión registrada', result)
-    } catch (error) {
-      return ResponseHelper.error(response, 'Error al continuar ronda', 400, error)
-    }
+    const validatedData = await request.validateUsing(continueRoundValidator)
+    const updatedRound = await this.service.continueRound(
+      validatedData.gameId,
+      user!.id,
+      !!validatedData.decision
+    )
+    return ResponseHelper.success(response, 'Decisión registrada', updatedRound)
+  } catch (error) {
+    return ResponseHelper.error(response, 'Error al continuar ronda', 400, error)
+  }
   }
 
   async cancel({ request, response }: HttpContext) {

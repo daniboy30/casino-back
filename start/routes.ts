@@ -9,13 +9,10 @@ router.post('/login', [AuthController, 'login'])
 
 router
   .group(() => {
+    //Auth
     router.post('/logout', [AuthController, 'logout'])
     router.get('/me', [AuthController, 'me'])
-  })
-  .use(middleware.auth())
-
-router
-  .group(() => {
+    // salas
     router.post('/rooms/create', [RoomController, 'create'])
     router.post('/rooms/join', [RoomController, 'join'])
     router.get('/rooms/available', [RoomController, 'available'])
@@ -23,11 +20,7 @@ router
     router.post('/rooms/start', [RoomController, 'start'])
     router.post('/rooms/leave', [RoomController, 'leave'])
     router.post('/rooms/delete', [RoomController, 'delete'])
-  })
-  .use(middleware.auth())
-
-router
-  .group(() => {
+    // Juegos
     router.post('/games/start', [GameController, 'start'])
     router.post('/games/hit', [GameController, 'hit'])
     router.post('/games/stand', [GameController, 'stand'])
